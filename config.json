@@ -294,7 +294,7 @@
     {"name": "YC Jobs", "source": "yc", "queries": ["/jobs/role/software-engineer/india", "/jobs/role/software-engineer/remote", "/jobs/role/software-engineer"]},
     {"name": "HN Who is hiring", "source": "hnhiring"},
     {"name": "We Work Remotely", "source": "wwr", "queries": ["remote-back-end-programming-jobs", "remote-full-stack-programming-jobs", "remote-front-end-programming-jobs"]},
-    {"name": "Remotive", "source": "remotive", "query": "software-dev"},
+    {"name": "Remotive", "source": "remotive", "query": "software-dev", "min_hours": 6},
     {"name": "Remote OK", "source": "remoteok"},
 
     {"name": "Sarvam AI", "source": "ashby", "slug": "sarvam"},

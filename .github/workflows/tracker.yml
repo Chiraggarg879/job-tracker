@@ -4,18 +4,15 @@ on:
   schedule:
     # Times are UTC (IST = UTC + 5:30). Odd minutes, because GitHub delays
     # or skips scheduled runs at :00 and :30 when it is busy.
-    # Main runs: 9:13 AM, 1:13 PM, 5:13 PM and 9:13 PM IST.
-    - cron: "43 3,7,11,15 * * *"
-    # Backups, about 45 and 90 minutes after each main run. A backup does
-    # nothing if a check already succeeded in the last 2 hours, so it only
-    # matters when GitHub skipped the main run.
-    - cron: "27 4,8,12,16 * * *"
-    - cron: "11 5,9,13,17 * * *"
+    # Tries every 30 minutes from 8:43 AM to 11:13 PM IST. A try does
+    # nothing if a real check finished in the last 90 minutes, so this
+    # allows up to about 8 checks a day. The extra tries make up for the
+    # ones GitHub drops or starts late.
+    - cron: "13,43 3-17 * * *"
   workflow_dispatch: # adds a "Run workflow" button (works from the GitHub mobile app)
 
 permissions:
   contents: write # lets the run commit seen_jobs.json back
-  actions: read # lets a backup run see whether a recent run succeeded
 
 concurrency:
   group: job-tracker # never run two checks at once
@@ -26,20 +23,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Skip if a check already succeeded recently
+      # Uses the last "Update seen jobs" commit, which only a real check
+      # makes. Counting successful runs would be wrong: a skipped run also
+      # succeeds, so frequent tries would keep postponing the next check.
+      - name: Skip if a real check finished recently
         id: recent
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last=$(gh run list -R "$GITHUB_REPOSITORY" -w tracker.yml -s success -L 1 --json createdAt -q '.[0].createdAt')
-          if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 7200 ]; then
-            echo "Last successful check started at $last; skipping this one."
+          last=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=seen_jobs.json&per_page=10" -q '[.[] | select(.commit.message == "Update seen jobs")][0].commit.committer.date // ""')
+          if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 5400 ]; then
+            echo "Last real check finished at $last; skipping this one."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@v4
         if: steps.recent.outputs.skip != 'true'
+        with:
+          # The branch's latest commit, not the one from when this run was
+          # queued, so a run that waited has the newest seen_jobs.json.
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-go@v5
         if: steps.recent.outputs.skip != 'true'

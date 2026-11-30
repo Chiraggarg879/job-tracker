@@ -22,6 +22,8 @@ type storeData struct {
 	Initialized map[string]bool `json:"initialized"`
 	// Job ID -> last time it was present in a listing.
 	Seen map[string]time.Time `json:"seen"`
+	// Company -> last fetch attempt, kept only for sources with MinHours.
+	LastFetch map[string]time.Time `json:"last_fetch,omitempty"`
 }
 
 // Jobs missing from listings for this long are forgotten to keep the file small.
@@ -49,6 +51,26 @@ func LoadStore(path string) (*Store, error) {
 		s.data.Seen = map[string]time.Time{}
 	}
 	return s, nil
+}
+
+// Due reports whether a source limited to one fetch per minHours may be
+// fetched now, and if so counts this as the fetch. A failed call still uses
+// up the source's allowance, so attempts count, not successes.
+func (s *Store) Due(company string, minHours int, now time.Time) bool {
+	if minHours <= 0 {
+		return true
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	last, ok := s.data.LastFetch[company]
+	if ok && now.Sub(last) < time.Duration(minHours)*time.Hour {
+		return false
+	}
+	if s.data.LastFetch == nil {
+		s.data.LastFetch = map[string]time.Time{}
+	}
+	s.data.LastFetch[company] = now
+	return true
 }
 
 // Record marks all jobs as seen and returns the ones not seen before.

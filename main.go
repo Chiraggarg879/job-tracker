@@ -102,6 +102,9 @@ func fetchAll(ctx context.Context, cfg *Config, filter *Filter, store *Store) []
 		if co.Disabled {
 			continue
 		}
+		if store != nil && !store.Due(co.Name, co.MinHours, time.Now()) {
+			continue
+		}
 		wg.Add(1)
 		go func(co Company) {
 			defer wg.Done()

@@ -34,6 +34,9 @@ type Company struct {
 	Location string   `json:"location,omitempty"`
 	Pages    int      `json:"pages,omitempty"`
 	Disabled bool     `json:"disabled,omitempty"`
+	// Skip this source until this many hours after its last fetch, for APIs
+	// that limit daily calls. 0 fetches it on every check.
+	MinHours int `json:"min_hours,omitempty"`
 }
 
 type TelegramConfig struct {

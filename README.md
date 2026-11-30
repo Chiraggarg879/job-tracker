@@ -128,6 +128,8 @@ All in `config.json`:
 - **`queries`**: for search-based sources (Amazon, Microsoft, Google, SmartRecruiters),
   run several searches and merge them, e.g. `["software development engineer", "sde"]`.
 - Set `"disabled": true` on a company to pause it.
+- **`min_hours`**: fetch a source at most once per this many hours. Remotive uses
+  `6`, because its API asks for at most four calls a day.
 
 Not trackable without a browser or getting past bot protection: Wellfound,
 LinkedIn (its terms forbid scraping; use its job alerts), Meta, Uber,

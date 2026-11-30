@@ -200,8 +200,8 @@ func fetchWWR(ctx context.Context, c Company) ([]Job, error) {
 
 // ---------- Remotive ----------
 
-// Remotive's public API, which asks for at most four calls a day; the
-// twice-daily schedule stays under that. Query is the category
+// Remotive's public API, which asks for at most four calls a day; set
+// min_hours to 6 in the config to stay within that. Query is the category
 // ("software-dev").
 func fetchRemotive(ctx context.Context, c Company) ([]Job, error) {
 	var resp struct {
